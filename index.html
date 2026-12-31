@@ -6,6 +6,8 @@
   <title>Reverse DCF Implied Growth — Eleanor Ridge</title>
   <meta name="description" content="Free standalone reverse DCF calculator solving for the FCF growth rate implied by the current share price. Part of Eleanor Ridge free tools.">
   <meta name="theme-color" content="#0f172a">
+  <link rel="canonical" href="https://shimrana00-ux.github.io/reverse-dcf-implied-growth/">
+  <meta property="og:type" content="website"><meta property="og:title" content="Reverse DCF Implied Growth | Eleanor Ridge"><meta property="og:description" content="Solve for the free cash flow growth rate implied by a share price under explicit DCF assumptions."><meta property="og:url" content="https://shimrana00-ux.github.io/reverse-dcf-implied-growth/"><meta name="twitter:card" content="summary">
   <style>
     :root {
       --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b;
@@ -54,7 +56,7 @@
       <label>Terminal growth (%)
         <input id="t" type="number" value="3" step="any">
       </label>
-      <output id="out"></output>
+      <output id="out" aria-live="polite"></output>
       <p class="disclaimer">For education only — not financial advice. Highly sensitive to discount and terminal assumptions.</p>
     </section>
     <footer>
@@ -63,30 +65,39 @@
     </footer>
   </main>
   <script>
-    const v = id => +document.getElementById(id).value || 0;
-    function pv(g) {
-      const R = v('r') / 100, T = v('t') / 100, Y = Math.max(1, v('y'));
-      let s = 0;
-      for (let i = 1; i <= Y; i++) s += v('f') * Math.pow(1 + g, i) / Math.pow(1 + R, i);
-      const term = v('f') * Math.pow(1 + g, Y) * (1 + T) / (R - T);
-      return s + term / Math.pow(1 + R, Y);
+    const get=id=>document.getElementById(id);
+    const ids=['pr','f','r','y','t'];
+    function pv(g,fcf,rate,terminal,years){
+      let total=0;
+      for(let year=1;year<=years;year++) total+=fcf*Math.pow(1+g,year)/Math.pow(1+rate,year);
+      const finalFcf=fcf*Math.pow(1+g,years);
+      const terminalValue=finalFcf*(1+terminal)/(rate-terminal);
+      return total+terminalValue/Math.pow(1+rate,years);
     }
-    function calc() {
-      if (v('r') <= v('t')) {
-        document.getElementById('out').textContent = 'Discount rate must exceed terminal growth.';
-        return;
+    function calc(){
+      const raw=ids.map(id=>get(id).value);
+      const out=get('out');
+      if(raw.some(v=>v.trim()==='')){out.textContent='Complete every input to calculate implied growth.';return}
+      const [price,fcf,ratePct,years,terminalPct]=raw.map(Number);
+      if(![price,fcf,ratePct,years,terminalPct].every(Number.isFinite)||price<=0||fcf<=0||ratePct<=0||terminalPct<=-100||ratePct<=terminalPct||!Number.isInteger(years)||years<1||years>50){
+        out.textContent='Check inputs: price and FCF must be positive, discount rate must exceed terminal growth, and forecast years must be an integer from 1 to 50.';return;
       }
-      let lo = -0.9, hi = 2;
-      for (let i = 0; i < 100; i++) {
-        const m = (lo + hi) / 2;
-        pv(m) < v('pr') ? lo = m : hi = m;
+      const rate=ratePct/100,terminal=terminalPct/100,lower=-0.9;
+      let upper=0.25;
+      const lowValue=pv(lower,fcf,rate,terminal,years);
+      while(pv(upper,fcf,rate,terminal,years)<price&&upper<10) upper=Math.min(upper*2+0.25,10);
+      const highValue=pv(upper,fcf,rate,terminal,years);
+      if(price<lowValue||price>highValue){
+        out.textContent='No implied growth solution within the supported range of −90% to 1,000% per year. Review the price and valuation assumptions.';return;
       }
-      const g = ((lo + hi) / 2) * 100;
-      document.getElementById('out').innerHTML =
-        `Implied FCF growth: <b>${g.toFixed(1)}% per year</b> for ${v('y')} years`;
+      let lo=lower,hi=upper;
+      for(let i=0;i<120;i++){
+        const mid=(lo+hi)/2;
+        if(pv(mid,fcf,rate,terminal,years)<price)lo=mid;else hi=mid;
+      }
+      const growth=(lo+hi)/2*100;
+      out.textContent='Implied FCF growth: '+growth.toFixed(2)+'% per year for '+years+' forecast years.';
     }
-    document.querySelectorAll('input').forEach(i => i.addEventListener('input', calc));
-    calc();
-  </script>
-</body>
+    ids.forEach(id=>get(id).addEventListener('input',calc));calc();
+  </script></body>
 </html>
