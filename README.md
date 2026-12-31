@@ -1,25 +1,45 @@
 # Reverse DCF Implied Growth Calculator
 
-**Free standalone reverse DCF calculator** by [Eleanor Ridge](https://github.com/shimrana00-ux).
+**Solve for the annual free cash flow growth rate that makes a simplified DCF valuation equal an entered share price.**
 
-Solve for the free cash flow growth rate implied by the current share price under given discount rate, terminal growth, and forecast horizon assumptions.
+[![Live Demo](https://img.shields.io/badge/Live-Demo-16a34a?style=for-the-badge)](https://shimrana00-ux.github.io/reverse-dcf-implied-growth/)
+[![Free](https://img.shields.io/badge/Free-Open%20Access-0b3d2e?style=for-the-badge)](https://shimrana00-ux.github.io/reverse-dcf-implied-growth/)
+[![MIT](https://img.shields.io/badge/License-MIT-111827?style=for-the-badge)](LICENSE)
 
-**Live tool:** [https://shimrana00-ux.github.io/reverse-dcf-implied-growth/](https://shimrana00-ux.github.io/reverse-dcf-implied-growth/)
+**[▶ Open the reverse DCF calculator](https://shimrana00-ux.github.io/reverse-dcf-implied-growth/)**
+
+## Inputs
+
+- Share price
+- Current free cash flow per share
+- Discount rate
+- Explicit forecast period (1–50 years)
+- Terminal growth rate
 
 ## Method
-Binary search over growth rates until the present value of the projected FCF path + terminal value matches the current share price.
 
-## Features
-- Instant implied growth calculation
-- Configurable forecast years and terminal growth
-- Clean, mobile-friendly interface
-- 100% client-side
+The calculator uses bisection to solve for the annual explicit-period FCF growth rate (g) such that:
 
-## Disclaimer
-For educational purposes only. This is not financial advice. Results are highly sensitive to discount rate and terminal growth assumptions. A reverse DCF shows what the market is pricing in — it does not tell you whether those assumptions are realistic.
+`Price = Σ[FCF₀ × (1+g)^t / (1+r)^t] + TV / (1+r)^N`
+
+where terminal value is:
+
+`TV = FCF₀ × (1+g)^N × (1+g_terminal) / (r − g_terminal)`
+
+The solver checks whether the entered price can be matched within its supported growth range (−90% to 1,000% per year) instead of silently returning a boundary value.
+
+## Important limitations
+
+This is a simplified single-stage explicit growth plus Gordon-growth terminal value model. It assumes one constant annual FCF growth rate during the forecast period, a constant discount rate, and a perpetual terminal growth rate. It does not model dilution, debt/equity bridge adjustments, cash, changing margins, reinvestment needs, cyclicality, taxes, scenario probabilities, or uncertainty. FCF per share must be a positive input. The implied growth rate is highly sensitive to assumptions and is not a forecast or an investment recommendation.
+
+## Run locally
+
+Open `index.html` in a modern browser. No account or API key is required.
+
+## Part of Eleanor Ridge
+
+Browse the [Eleanor Ridge portfolio](https://shimrana00-ux.github.io/apex-stack/portfolio/).
 
 ## License
-MIT — see [LICENSE](LICENSE)
 
----
-Part of the [Eleanor Ridge](https://github.com/shimrana00-ux) free tools suite.
+MIT — see [LICENSE](LICENSE).
